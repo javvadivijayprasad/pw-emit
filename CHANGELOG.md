@@ -9,6 +9,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Nothing yet._
 
+## [1.4.0] — 2026-10-11
+
+### Added — `emitFixtures()` for consumers of `@vijaypjavvadi/pw-self-heal`
+
+Lifts the `tests/fixtures.ts` renderer that `bdd2pw@4.3.0` had
+inlined (as `src/repo/projectScaffolder.ts :: renderPwSelfHealFixtures`)
+into pw-emit so every consumer — `bdd2pw`, `sel2pw`, any future
+scaffolder — gets the identical healing fixture file for free.
+
+```typescript
+import { emitFixtures } from "@vijaypjavvadi/pw-emit";
+
+// Hybrid healer (bdd2pw's default from v4.3+):
+const { contents } = emitFixtures({ selfHealing: "hybrid" });
+// → import { test as base } from "@playwright/test";
+//   import { withSelfHealing } from "@vijaypjavvadi/pw-self-heal";
+//   export const test = withSelfHealing(base, { mode: "hybrid" });
+//   export { expect } from "@playwright/test";
+
+// Passthrough (no healer wiring):
+const { contents } = emitFixtures();
+// → import { test as base } from "@playwright/test";
+//   export const test = base;
+//   export { expect } from "@playwright/test";
+```
+
+### New public types
+
+- `EmitFixturesOptions`
+  - `selfHealing?: "heuristic" | "ml" | "hybrid" | false` — ranker mode
+    (default: `undefined` → passthrough)
+  - `baseTestModule?: string` — override `@playwright/test` (default)
+  - `selfHealingPackage?: string` — override `@vijaypjavvadi/pw-self-heal`
+    (default). For test-harness stubs only.
+  - `imports?: string[]` — extra import lines prepended verbatim.
+
+Returns the standard `EmitResult { contents, warnings }` shape so
+callers can diff against other emitters' output without special-casing.
+
+### Backwards compatibility
+
+The output when called with `selfHealing: "hybrid"` is byte-identical to
+`bdd2pw@4.3.0`'s inline-emitted `tests/fixtures.ts`. `bdd2pw@4.5.0`
+will replace its inline renderer with a call to this emitter — zero
+visible change for existing users; one less code path in bdd2pw to
+maintain.
+
+### Added — tests
+
+- 10-case vitest suite in `tests/unit/fixturesEmitter.test.ts`
+  pinning: passthrough default, each ranker mode, module overrides,
+  prepended imports, trailing-newline contract, byte stability,
+  bdd2pw v4.3.0 line-for-line compatibility.
+- 10-case Node.js smoke runner in `scripts/smoke-fixtures-emitter.mjs`.
+
+### No breaking changes
+
+Pure addition of one new named export (`emitFixtures`) and its
+options type. All v1.3.x consumers compile and run unchanged.
+
+### Motivation
+
+Per the attestqa integration reply dated 2026-10-11 (bdd2pw repo,
+`blog/attestqa-reply-2026-10-11.md`), consolidating every file the
+`bdd2pw` scaffolder writes behind the pw-emit public API — so there's
+one place for consumers to look when auditing the generated test
+project — was ask #4. This landing of `emitFixtures()` closes that
+ask; `bdd2pw@4.5.0` will route its fixtures emission through here.
+
 ## [1.3.0] — 2026-05-22
 
 ### Added (consumed by `@vijaypjavvadi/bdd2pw@3.2.0`)
