@@ -15,6 +15,13 @@ export type { EmitProjectOptions, EmitProjectResult } from "./projectEmitter";
 // every pw-emit consumer gets identical healing fixtures.
 export { emitFixtures } from "./fixturesEmitter";
 export type { EmitFixturesOptions } from "./fixturesEmitter";
+// v1.5.0 — CI workflow emitter. Also reachable as `pw-emit ci <repo>`.
+export { emitCiWorkflow, CI_PROVIDERS } from "./ciEmitter";
+export type {
+  CiProvider,
+  EmitCiWorkflowOptions,
+  EmitCiWorkflowResult,
+} from "./ciEmitter";
 
 // Locator rendering
 export {

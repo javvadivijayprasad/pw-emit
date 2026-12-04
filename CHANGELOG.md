@@ -9,6 +9,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Nothing yet._
 
+## [1.5.0] — 2026-12-03
+
+### Added — a CI workflow for any Playwright project
+
+A new command and a matching function write a GitHub Actions workflow
+into a Playwright project. It works on any project folder, whichever
+tool created it. No existing export or emitted file changes.
+
+```bash
+pw-emit ci <project-folder> [--provider github] [--force] [--dry-run]
+```
+
+```typescript
+import { emitCiWorkflow } from "@vijaypjavvadi/pw-emit";
+
+const result = await emitCiWorkflow({ repoDir: "./my-tests" });
+// result.filesWritten, result.filesUnchanged, result.filesSkipped
+```
+
+- **Files written:** `.github/workflows/playwright.yml` and the helper
+  `.github/scripts/pw-ci.mjs` (no dependencies).
+- **The workflow** runs on push, pull request, a daily schedule and
+  manual start. It installs dependencies (`npm ci`, or `npm install`
+  when there is no lock file), installs only the browsers the config
+  uses, runs the tests with the list, HTML and JSON reporters, uploads
+  the HTML report, and writes a job summary. The report and summary are
+  produced on failing runs too.
+- **Results history:** one JSON line per run in `history.jsonl` on a
+  `pw-history` branch, created on first run. Every line carries a
+  format version (`"v": 1`). Only pushes to the default branch and
+  scheduled runs are recorded. A rejected push is retried after a fresh
+  fetch, so simultaneous runs do not lose lines.
+- **Projects in a subfolder:** the workflow is written at the git root
+  with `working-directory` set, is named `playwright-<folder>.yml`, and
+  has a `paths` filter for that folder.
+- **Safe to run from another program:** no prompts; stdout is the list
+  of absolute paths; `--dry-run` writes nothing at all; exit code 0
+  only when the files were written or already identical. A file that
+  exists with different content is not overwritten without `--force`.
+- **`provider`** accepts `"github"`. Other values are rejected with a
+  message that lists the supported ones, so more can be added later
+  without changing the interface.
+
+### Changed — package description
+
+The description said the package powers both `sel2pw` and `bdd2pw`.
+Only `bdd2pw` depends on it; `sel2pw` carries its own templates. The
+`package.json` description and the README now say so.
+
+### Not included
+
+`emitProject()` does not write the workflow. Existing callers get the
+same files as before.
+
 ## [1.4.0] — 2026-10-11
 
 ### Added — `emitFixtures()` for consumers of `@vijaypjavvadi/pw-self-heal`
